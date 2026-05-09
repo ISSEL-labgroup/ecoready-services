@@ -1,9 +1,12 @@
+import logging
 from fastapi import APIRouter, Depends, HTTPException, Query
 from typing import List, Optional, Any, Dict
 import uuid
 import json
 import pandas as pd
 from datetime import datetime
+
+logger = logging.getLogger(__name__)
 from utilities.organization_utils import get_organization_by_id
 from utilities.project_utils import get_project_by_id
 from utilities.collection_utils import get_collection_by_id
@@ -106,10 +109,8 @@ async def get_collection_statistics(
             aggregated_data = results_list
 
     except Exception as e:
-        print("ERROR!")
-        print("---------------------------")
-        print(e)
-        return []
+        logger.error("Statistics aggregation failed: %s", e, exc_info=True)
+        raise HTTPException(status_code=500, detail=f"Statistics aggregation failed: {str(e)}") from e
 
     if order:
         aggregated_data.sort(key=lambda x: x.get(f"{stat}_{attribute}"), reverse=(order == "desc"))

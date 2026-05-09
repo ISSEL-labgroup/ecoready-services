@@ -1,5 +1,9 @@
 import datetime
+import logging
+
 from cassandra.cluster import Session
+
+logger = logging.getLogger(__name__)
 from fastapi import HTTPException, status
 from collections.abc import Mapping, Sequence
 from dependencies import contains_special_characters
@@ -203,15 +207,15 @@ async def delete_cassandra_table(organization_id: uuid.UUID, project_id: uuid.UU
 async def create_kafka_topic(organization_name: str, project_name: str, collection_name: str):
     kafka_topic_name = f"{organization_name}.{project_name}.{collection_name}"
     kafka_admin_client = get_kafka_admin_client()
-    print(kafka_admin_client)
+    logger.debug("Kafka admin client: %s", kafka_admin_client)
     new_topic = NewTopic(kafka_topic_name, num_partitions=1, replication_factor=1)
     fs = kafka_admin_client.create_topics([new_topic])
     for topic, f in fs.items():
         try:
             f.result()  # The result itself is None
-            print(f"Topic {topic} created successfully")
+            logger.info("Topic %s created successfully", topic)
         except Exception as e:
-            print(f"Failed to create topic {topic}: {e}")
+            logger.error("Failed to create topic %s: %s", topic, e)
             raise HTTPException(status_code=500, detail=f"Failed to create Kafka topic {topic}: {str(e)}")
 # Delete a Kafka topic
 async def delete_kafka_topic(organization_name: str, project_name: str, collection_name: str):
