@@ -10,11 +10,8 @@ from utilities.user_utils import (
 from utilities.organization_utils import get_organization_by_id
 from models.user_models import UserRequest
 import uuid
-from passlib.context import CryptContext
 from dependencies import contains_special_characters
-
-# Initialize the password hashing context
-pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
+from services.auth_service import hash_password
 
 
 async def create_user_service(organization_id: uuid.UUID, user_data: UserRequest):
@@ -24,7 +21,7 @@ async def create_user_service(organization_id: uuid.UUID, user_data: UserRequest
     if existing_user:
         raise HTTPException(status_code=409, detail="Username already exists")
 
-    hashed_password = pwd_context.hash(user_data.password)
+    hashed_password = hash_password(user_data.password)
     user_id = uuid.uuid4()
 
     await insert_user(user_id, organization_id, user_data.username, hashed_password)
@@ -54,7 +51,7 @@ async def update_user_password_service(organization_id: uuid.UUID, data: UserReq
     if current_user.role != "superadmin" and current_user.username != data.username:
         raise HTTPException(status_code=403, detail="Unauthorized to update password for this user")
 
-    hashed_password = pwd_context.hash(data.password)
+    hashed_password = hash_password(data.password)
     await update_user_password_in_db(user_to_update.id, hashed_password)
 
     return {"message": "User password updated successfully"}
